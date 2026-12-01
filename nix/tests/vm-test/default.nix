@@ -88,7 +88,7 @@ let
         /nix/nix-installer uninstall --no-confirm
       '';
       uninstallCheck = ''
-        if which nix; then
+        if command -v nix; then
           echo "nix existed on path after uninstall"
           exit 1
         fi
