@@ -466,10 +466,10 @@ let
     # Official Arch Linux cloud image from https://geo.mirror.pkgbuild.com/images/
     # Built by https://gitlab.archlinux.org/archlinux/arch-boxes
     # FIXME: These links rot. Archive this somewhere.
-    "archlinux-v20260915" = {
+    "archlinux-v20261201" = {
       image = import <nix/fetchurl.nix> {
-        url = "https://geo.mirror.pkgbuild.com/images/v20260915.594445/Arch-Linux-x86_64-cloudimg.qcow2";
-        hash = "sha256-18x8hqIbMtZnjAAUZHFPcfTvfg17u/ymXpkSOsWvwls=";
+        url = "https://geo.mirror.pkgbuild.com/images/v20261201.633489/Arch-Linux-x86_64-cloudimg.qcow2";
+        hash = "sha256-X0eXsW+oo+uKD8sbsUuneeXyKRIqI8YFcVrUOk1X82E=";
       };
       system = "x86_64-linux";
     };
