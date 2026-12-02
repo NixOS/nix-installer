@@ -267,7 +267,7 @@ jobs:
           - rocky-v8
           - rocky-v9
           - opensuse-leap-v15_6
-          - archlinux-v20260915
+          - archlinux-v20261201
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

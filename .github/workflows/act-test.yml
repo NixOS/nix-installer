@@ -21,7 +21,7 @@ jobs:
       - name: Verify Nix installation
         run: |
           echo "Checking Nix is available..."
-          which nix
+          command -v nix
           nix --version
 
           echo "Testing nix run command..."
