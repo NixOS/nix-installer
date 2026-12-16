@@ -80,6 +80,7 @@ pub mod planner;
 mod profile;
 pub mod self_test;
 pub mod settings;
+pub mod upgrade;
 mod util;
 
 use std::{ffi::OsStr, process::Output};

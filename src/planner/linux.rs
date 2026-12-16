@@ -8,7 +8,10 @@ use crate::{
         base::{
             CreateDirectory, CreateOrInsertIntoFile, RemoveDirectory, create_or_insert_into_file,
         },
-        common::{ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups, ProvisionNix},
+        common::{
+            ConfigureAutoUpdate, ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups,
+            ProvisionNix,
+        },
         linux::{ProvisionSelinux, provision_selinux::SELINUX_POLICY_PP_CONTENT},
     },
     error::HasExpectedErrors,
@@ -121,10 +124,26 @@ impl Planner for Linux {
             ConfigureUpstreamInitService::plan(self.init.init, self.init.start_daemon)
                 .map_err(PlannerError::Action)?
                 .boxed(),
+        ]);
+
+        if self.settings.auto_update {
+            plan.push(
+                ConfigureAutoUpdate::plan(
+                    self.init.init,
+                    self.init.start_daemon,
+                    self.settings.auto_update_interval,
+                    self.settings.auto_update_channel.clone(),
+                )
+                .map_err(PlannerError::Action)?
+                .boxed(),
+            );
+        }
+
+        plan.push(
             RemoveDirectory::plan(crate::settings::SCRATCH_DIR)
                 .map_err(PlannerError::Action)?
                 .boxed(),
-        ]);
+        );
 
         Ok(plan)
     }

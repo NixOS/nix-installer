@@ -66,15 +66,39 @@ See [Installer settings](#installer-settings) below for a full list of options.
 Having problems with the installer?
 Consult our [troubleshooting guide](./docs/troubleshooting.md) to see if your problem is covered.
 
-### Upgrading Nix
+### Upgrading Nix and `nix-installer`
 
-You can upgrade Nix by running:
+You can upgrade both `/nix/nix-installer` and your Nix installation in place (similar to `sudo determinate-nixd upgrade`), while preserving `/etc/nix/nix.conf` and `/etc/nix/nix.custom.conf`:
 
 ```shell
-sudo -i nix upgrade-nix
+# Check if a newer release is available (no root required)
+/nix/nix-installer upgrade --check
+
+# Upgrade both nix-installer and Nix in place
+sudo /nix/nix-installer upgrade
+
+# Upgrade (or pin) to a specific version
+sudo /nix/nix-installer upgrade --version 2.36.1
+
+# Only update the /nix/nix-installer binary
+sudo /nix/nix-installer upgrade --self-only
 ```
 
-Alternatively, you can [uninstall](#uninstalling) and [reinstall](#install-nix) with a different version of the installer.
+You can also enable an optional background auto-update schedule (`launchd` on macOS or a `systemd` timer on Linux), either during initial installation:
+
+```shell
+curl -sSfL https://channels.nixos.org/nix-latest/nix-installer | sh -s -- install --auto-update --auto-update-interval daily
+```
+
+or on an existing installation:
+
+```shell
+sudo /nix/nix-installer upgrade schedule enable --interval daily
+/nix/nix-installer upgrade schedule status
+sudo /nix/nix-installer upgrade schedule disable
+```
+
+Alternatively, you can still run `sudo -i nix upgrade-nix` or [uninstall](#uninstalling) and reinstall with a different version of the installer.
 
 ### Uninstalling
 
@@ -343,6 +367,9 @@ These settings are available for all commands.
 
 | Flag(s)                    | Description                                                                                        | Default (if any)                     | Environment variable                   |
 | -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------- |
+| `--auto-update`            | Configure a background auto-update schedule (`launchd` on macOS, `systemd` timer on Linux)         | `false`                              | `NIX_INSTALLER_AUTO_UPDATE`            |
+| `--auto-update-interval`   | Schedule interval for background auto-updates (`hourly`, `daily`, `weekly`, or a duration like `6h`) | `daily`                            | `NIX_INSTALLER_AUTO_UPDATE_INTERVAL`   |
+| `--auto-update-channel`    | Custom release channel URL for background auto-updates                                             |                                      | `NIX_INSTALLER_AUTO_UPDATE_CHANNEL`    |
 | `--enable-flakes`          | Enable the `flakes` experimental feature                                                           | `false`                              | `NIX_INSTALLER_ENABLE_FLAKES`          |
 | `--explain`                | Provide an explanation of the changes the installation process will make to your system            | `false`                              | `NIX_INSTALLER_EXPLAIN`                |
 | `--extra-conf`             | Extra configuration lines for `/etc/nix.conf`                                                      |                                      | `NIX_INSTALLER_EXTRA_CONF`             |
@@ -369,6 +396,26 @@ Alternatively, you can use the `NIX_INSTALLER_PLAN` environment variable:
 ```shell
 NIX_INSTALLER_PLAN=<plan> nix-installer install
 ```
+
+### Upgrading (`nix-installer upgrade`)
+
+| Flag(s)                 | Description                                                                        | Default (if any)                                         | Environment variable                   |
+| ----------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------- |
+| `--check`               | Check whether a newer release is available without applying it                     | `false`                                                  |                                        |
+| `--json`                | Output check or schedule status as JSON                                            | `false`                                                  |                                        |
+| `--version`             | Target a specific release version (e.g. `2.36.1`)                                  |                                                          | `NIX_INSTALLER_UPGRADE_VERSION`        |
+| `--channel-url`         | Override the release channel URL                                                   | `https://channels.nixos.org/nix-latest/nix-installer`    | `NIX_INSTALLER_AUTO_UPDATE_CHANNEL`    |
+| `--binary-url`          | Download the target `nix-installer` binary directly from a URL                     |                                                          | `NIX_INSTALLER_UPGRADE_BINARY_URL`     |
+| `--binary-path`         | Upgrade from a local packed `nix-installer` binary (offline/airgapped)             |                                                          | `NIX_INSTALLER_UPGRADE_BINARY_PATH`    |
+| `--sha256`              | Expected SHA-256 hex digest for the binary                                         |                                                          | `NIX_INSTALLER_UPGRADE_SHA256`         |
+| `--self-only`           | Only replace `/nix/nix-installer` without upgrading Nix                            | `false`                                                  |                                        |
+| `--nix-only`            | Only upgrade Nix in place without replacing `/nix/nix-installer`                   | `false`                                                  |                                        |
+| `--force`               | Apply the upgrade even if already on the target version                            | `false`                                                  |                                        |
+| `--skip-self-test`      | Skip the post-upgrade Nix self-test                                                | `false`                                                  | `NIX_INSTALLER_SKIP_SELF_TEST`         |
+| `--explain`             | Provide a detailed explanation of the planned upgrade actions                      | `false`                                                  | `NIX_INSTALLER_EXPLAIN`                |
+| `--no-confirm`          | Run without requiring explicit user confirmation                                   | `false`                                                  | `NIX_INSTALLER_NO_CONFIRM`             |
+
+Subcommands: `nix-installer upgrade schedule enable`, `nix-installer upgrade schedule disable`, and `nix-installer upgrade schedule status`.
 
 ### Uninstalling (`nix-installer uninstall`)
 

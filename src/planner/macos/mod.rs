@@ -17,7 +17,10 @@ use crate::{
     action::{
         StatefulAction,
         base::RemoveDirectory,
-        common::{ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups, ProvisionNix},
+        common::{
+            ConfigureAutoUpdate, ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups,
+            ProvisionNix,
+        },
         macos::{
             ConfigureRemoteBuilding, CreateNixHookService, CreateNixVolume, ProvisionNixMountd,
             SetTmutilExclusions,
@@ -265,14 +268,30 @@ impl Planner for Macos {
             );
         }
 
-        plan.extend([
+        plan.push(
             ConfigureUpstreamInitService::plan(InitSystem::Launchd, true)
                 .map_err(PlannerError::Action)?
                 .boxed(),
+        );
+
+        if self.settings.auto_update {
+            plan.push(
+                ConfigureAutoUpdate::plan(
+                    InitSystem::Launchd,
+                    true,
+                    self.settings.auto_update_interval,
+                    self.settings.auto_update_channel.clone(),
+                )
+                .map_err(PlannerError::Action)?
+                .boxed(),
+            );
+        }
+
+        plan.push(
             RemoveDirectory::plan(crate::settings::SCRATCH_DIR)
                 .map_err(PlannerError::Action)?
                 .boxed(),
-        ]);
+        );
 
         Ok(plan)
     }
