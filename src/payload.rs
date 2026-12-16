@@ -80,8 +80,22 @@ pub fn get() -> Result<&'static Payload, &'static PayloadError> {
 
 fn read_trailer() -> io::Result<Option<Payload>> {
     let exe = std::env::current_exe()?;
-    let mut f = File::open(&exe)?;
+    try_read_trailer_from_path(&exe)
+}
+
+/// Read an appended Nix payload trailer from an arbitrary executable path,
+/// returning `Ok(None)` if the file carries no payload trailer.
+pub fn try_read_trailer_from_path(path: &std::path::Path) -> io::Result<Option<Payload>> {
+    let mut f = File::open(path)?;
     read_trailer_from(&mut f)
+}
+
+/// Read an appended Nix payload trailer from an arbitrary executable path,
+/// returning [`PayloadError::Missing`] if the file carries no payload trailer.
+pub fn read_trailer_from_path(path: &std::path::Path) -> Result<Payload, PayloadError> {
+    try_read_trailer_from_path(path)
+        .map_err(PayloadError::Read)?
+        .ok_or(PayloadError::Missing)
 }
 
 /// Split out for testing.
@@ -166,11 +180,9 @@ fn memrfind<'a>(hay: &'a [u8], needle: &'a [u8]) -> impl Iterator<Item = usize> 
     })
 }
 
-/// Append `tarball` and `meta` as a trailer to `out`.  Mirrors
-/// `scripts/pack`; kept for round-trip tests.
-#[cfg(test)]
-fn write_trailer<W: io::Write>(mut out: W, tarball: &[u8], meta: &Metadata) -> io::Result<()> {
-    let meta_buf = serde_json::to_vec(meta).unwrap();
+/// Append `tarball` and `meta` as a trailer to `out`. Mirrors `scripts/pack`.
+pub fn write_trailer<W: io::Write>(mut out: W, tarball: &[u8], meta: &Metadata) -> io::Result<()> {
+    let meta_buf = serde_json::to_vec(meta).map_err(io::Error::other)?;
     out.write_all(tarball)?;
     out.write_all(&meta_buf)?;
     out.write_all(&(meta_buf.len() as u32).to_le_bytes())?;

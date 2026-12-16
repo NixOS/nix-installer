@@ -3,7 +3,10 @@ use crate::{
     action::{
         StatefulAction,
         base::{CreateDirectory, CreateFile, RemoveDirectory},
-        common::{ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups, ProvisionNix},
+        common::{
+            ConfigureAutoUpdate, ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups,
+            ProvisionNix,
+        },
         linux::{
             ProvisionSelinux, StartSystemdUnit, SystemctlDaemonReload,
             provision_selinux::SELINUX_POLICY_PP_CONTENT,
@@ -207,6 +210,18 @@ impl Planner for Ostree {
                 .map_err(PlannerError::Action)?
                 .boxed(),
         );
+        if self.settings.auto_update {
+            plan.push(
+                ConfigureAutoUpdate::plan(
+                    InitSystem::Systemd,
+                    true,
+                    self.settings.auto_update_interval,
+                    self.settings.auto_update_channel.clone(),
+                )
+                .map_err(PlannerError::Action)?
+                .boxed(),
+            );
+        }
         plan.push(
             StartSystemdUnit::plan("ensure-symlinked-units-resolve.service", true)
                 .map_err(PlannerError::Action)?

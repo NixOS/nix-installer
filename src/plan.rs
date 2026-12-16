@@ -409,8 +409,12 @@ pub(crate) fn write_receipt(
     let self_json =
         serde_json::to_string_pretty(plan).map_err(NixInstallerError::SerializingReceipt)?;
 
-    std::fs::create_dir_all("/nix")
-        .map_err(|e| NixInstallerError::RecordingReceipt(PathBuf::from("/nix"), e))?;
+    if let Some(parent) = install_receipt_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| NixInstallerError::RecordingReceipt(parent.to_path_buf(), e))?;
+    }
     std::fs::write(&install_receipt_path_tmp, format!("{self_json}\n"))
         .map_err(|e| NixInstallerError::RecordingReceipt(install_receipt_path_tmp.clone(), e))?;
     std::fs::rename(&install_receipt_path_tmp, install_receipt_path)
