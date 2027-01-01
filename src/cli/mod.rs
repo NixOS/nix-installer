@@ -52,6 +52,7 @@ impl CommandExecute for NixInstallerCli {
             NixInstallerSubcommand::Install(install) => install.execute(),
             NixInstallerSubcommand::Repair(repair) => repair.execute(),
             NixInstallerSubcommand::Uninstall(revert) => revert.execute(),
+            NixInstallerSubcommand::Upgrade(upgrade) => upgrade.execute(),
             NixInstallerSubcommand::SplitReceipt(split_receipt) => split_receipt.execute(),
         };
 
@@ -140,6 +141,10 @@ pub fn ensure_root() -> eyre::Result<()> {
                 "GITHUB_PATH" => true,
                 // Used for detecting what command to suggest for sourcing Nix
                 "SHELL" => true,
+                // Proxy and TLS configuration for `nix-installer upgrade`
+                "HTTP_PROXY" | "HTTPS_PROXY" | "NO_PROXY" | "ALL_PROXY" | "http_proxy"
+                | "https_proxy" | "no_proxy" | "all_proxy" | "SSL_CERT_FILE"
+                | "NIX_SSL_CERT_FILE" => true,
                 // Our own environments
                 key if key.starts_with("NIX_INSTALLER") => true,
                 _ => false,

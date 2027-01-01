@@ -109,7 +109,10 @@ use crate::{
     action::{
         Action, StatefulAction,
         base::{CreateDirectory, CreateFile, RemoveDirectory},
-        common::{ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups, ProvisionNix},
+        common::{
+            ConfigureAutoUpdate, ConfigureNix, ConfigureUpstreamInitService, CreateUsersAndGroups,
+            ProvisionNix,
+        },
         linux::{
             EnsureSteamosNixDirectory, RevertCleanSteamosNixOffload, StartSystemdUnit,
             SystemctlDaemonReload,
@@ -350,6 +353,22 @@ impl Planner for SteamDeck {
             StartSystemdUnit::plan("ensure-symlinked-units-resolve.service", true)
                 .map_err(PlannerError::Action)?
                 .boxed(),
+        ]);
+
+        if self.settings.auto_update {
+            actions.push(
+                ConfigureAutoUpdate::plan(
+                    InitSystem::Systemd,
+                    true,
+                    self.settings.auto_update_interval,
+                    self.settings.auto_update_channel.clone(),
+                )
+                .map_err(PlannerError::Action)?
+                .boxed(),
+            );
+        }
+
+        actions.append(&mut vec![
             RemoveDirectory::plan(crate::settings::SCRATCH_DIR)
                 .map_err(PlannerError::Action)?
                 .boxed(),

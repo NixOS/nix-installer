@@ -4,6 +4,7 @@ mod repair;
 mod self_test;
 mod split_receipt;
 mod uninstall;
+mod upgrade;
 
 use install::Install;
 use plan::Plan;
@@ -11,6 +12,7 @@ use repair::Repair;
 use self_test::SelfTest;
 use split_receipt::SplitReceipt;
 use uninstall::Uninstall;
+use upgrade::Upgrade;
 
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, clap::Subcommand)]
@@ -18,6 +20,7 @@ pub enum NixInstallerSubcommand {
     Install(Install),
     Repair(Repair),
     Uninstall(Uninstall),
+    Upgrade(Upgrade),
     SelfTest(SelfTest),
     Plan(Plan),
     SplitReceipt(SplitReceipt),

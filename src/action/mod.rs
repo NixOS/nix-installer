@@ -589,6 +589,12 @@ impl HasExpectedErrors for ActionErrorKind {
             | Self::PathGroupMismatch(_, _, _)
             | Self::PathModeMismatch(_, _, _) => Some(Box::new(self)),
             Self::SystemdMissing => Some(Box::new(self)),
+            Self::Custom(e) => {
+                if let Some(err) = e.downcast_ref::<common::ConfigureAutoUpdateError>() {
+                    return err.expected();
+                }
+                None
+            },
             _ => None,
         }
     }

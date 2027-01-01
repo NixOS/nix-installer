@@ -2,7 +2,10 @@
 */
 use std::{collections::HashMap, path::PathBuf, str::FromStr};
 
-use crate::payload::{self, PayloadError};
+use crate::{
+    action::common::AutoUpdateInterval,
+    payload::{self, PayloadError},
+};
 #[cfg(feature = "cli")]
 use clap::{
     ArgAction,
@@ -204,6 +207,42 @@ pub struct CommonSettings {
     )]
     #[serde(default = "legacy_enable_flakes_default")]
     pub enable_flakes: bool,
+
+    /// Configure a background schedule (launchd on macOS, systemd timer on Linux)
+    /// to automatically upgrade both `nix-installer` and Nix
+    #[cfg_attr(
+        feature = "cli",
+        clap(
+            long,
+            action(ArgAction::SetTrue),
+            default_value = "false",
+            global = true,
+            env = "NIX_INSTALLER_AUTO_UPDATE"
+        )
+    )]
+    #[serde(default)]
+    pub auto_update: bool,
+
+    /// Schedule interval for background auto-updates (`hourly`, `daily`, `weekly`, or a duration like `6h`)
+    #[cfg_attr(
+        feature = "cli",
+        clap(
+            long,
+            default_value = "daily",
+            global = true,
+            env = "NIX_INSTALLER_AUTO_UPDATE_INTERVAL"
+        )
+    )]
+    #[serde(default)]
+    pub auto_update_interval: AutoUpdateInterval,
+
+    /// Custom release channel URL for background auto-updates
+    #[cfg_attr(
+        feature = "cli",
+        clap(long, global = true, env = "NIX_INSTALLER_AUTO_UPDATE_CHANNEL")
+    )]
+    #[serde(default)]
+    pub auto_update_channel: Option<Url>,
 }
 
 // Receipts written before 2.35.2 always configured flakes. Keep that behavior
@@ -262,6 +301,9 @@ impl CommonSettings {
             skip_nix_conf: false,
             add_channel: false,
             enable_flakes: false,
+            auto_update: false,
+            auto_update_interval: AutoUpdateInterval::default(),
+            auto_update_channel: None,
         })
     }
 
@@ -280,6 +322,9 @@ impl CommonSettings {
             skip_nix_conf,
             add_channel,
             enable_flakes,
+            auto_update,
+            auto_update_interval,
+            auto_update_channel,
         } = self;
         let mut map = HashMap::default();
 
@@ -314,6 +359,15 @@ impl CommonSettings {
 
         map.insert("add_channel".into(), serde_json::to_value(add_channel)?);
         map.insert("enable_flakes".into(), serde_json::to_value(enable_flakes)?);
+        map.insert("auto_update".into(), serde_json::to_value(auto_update)?);
+        map.insert(
+            "auto_update_interval".into(),
+            serde_json::to_value(auto_update_interval)?,
+        );
+        map.insert(
+            "auto_update_channel".into(),
+            serde_json::to_value(auto_update_channel)?,
+        );
 
         Ok(map)
     }
@@ -510,7 +564,7 @@ impl clap::builder::TypedValueParser for UrlOrPathOrString {
 
 #[cfg(test)]
 mod tests {
-    use super::{CommonSettings, FromStr, PathBuf, Url, UrlOrPathOrString};
+    use super::{AutoUpdateInterval, CommonSettings, FromStr, PathBuf, Url, UrlOrPathOrString};
 
     #[test]
     fn legacy_common_settings_keep_flakes_enabled() -> Result<(), Box<dyn std::error::Error>> {
@@ -525,6 +579,9 @@ mod tests {
 
         let parsed: CommonSettings = serde_json::from_value(legacy_receipt_settings)?;
         assert!(parsed.enable_flakes);
+        assert!(!parsed.auto_update);
+        assert_eq!(parsed.auto_update_interval, AutoUpdateInterval::Daily);
+        assert!(parsed.auto_update_channel.is_none());
         Ok(())
     }
 

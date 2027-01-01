@@ -25,7 +25,7 @@ use color_eyre::{
 use owo_colors::OwoColorize;
 
 const EXISTING_INCOMPATIBLE_PLAN_GUIDANCE: &str = "\
-    If you are trying to upgrade Nix, try running `sudo -i nix upgrade-nix` instead.\n\
+    If you are trying to upgrade Nix and `nix-installer`, try running `sudo /nix/nix-installer upgrade` instead.\n\
     If you are trying to install Nix over an existing install (from an incompatible `nix-installer` install), try running `/nix/nix-installer uninstall` then try to install again.\n\
     If you are using `nix-installer` in an automated curing process and seeing this message, consider pinning the version you use via https://github.com/NixOS/nix-installer#accessing-other-versions.\
 ";
@@ -360,7 +360,9 @@ impl CommandExecute for Install {
 #[tracing::instrument(level = "debug")]
 fn copy_self_to_nix_dir() -> Result<(), std::io::Error> {
     let path = std::env::current_exe()?;
-    std::fs::copy(path, "/nix/nix-installer")?;
-    std::fs::set_permissions("/nix/nix-installer", PermissionsExt::from_mode(0o0755))?;
+    let tmp = PathBuf::from(format!("/nix/.nix-installer.tmp.{}", std::process::id()));
+    std::fs::copy(path, &tmp)?;
+    std::fs::set_permissions(&tmp, PermissionsExt::from_mode(0o0755))?;
+    std::fs::rename(&tmp, "/nix/nix-installer")?;
     Ok(())
 }
